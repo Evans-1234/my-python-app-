@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Patient Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar me-2"></i>Reports & Analytics</h2>
+    <button class="btn btn-primary" onclick="window.print()">
+        <i class="fas fa-print me-2"></i>Print Report
+    </button>
+</div>
+
+<div class="row">
+    <!-- Statistics Cards -->
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_patients }}</h4>
+                        <p>Total Patients</p>
+                    </div>
+                    <i class="fas fa-users fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_appointments }}</h4>
+                        <p>Total Appointments</p>
+                    </div>
+                    <i class="fas fa-calendar fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ completed_appointments }}</h4>
+                        <p>Completed Appointments</p>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_appointments - completed_appointments }}</h4>
+                        <p>Pending Appointments</p>
+                    </div>
+                    <i class="fas fa-clock fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Gender Distribution -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Patient Gender Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="genderChart" width="400" height="200"></canvas>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Gender</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for gender, count in gender_stats %}
+                            <tr>
+                                <td>{{ gender }}</td>
+                                <td>{{ count }}</td>
+                                <td>{{ "%.1f"|format((count / total_patients * 100) if total_patients > 0 else 0) }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Appointments -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Monthly Appointments (Last 12 Months)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" width="400" height="200"></canvas>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Appointments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month, count in monthly_appointments %}
+                            <tr>
+                                <td>{{ month }}</td>
+                                <td>{{ count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Reports -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Patient Age Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Age Group</th>
+                                <th>Number of Patients</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set age_groups = {
+                                '0-18': 0,
+                                '19-30': 0,
+                                '31-45': 0,
+                                '46-60': 0,
+                                '61+': 0
+                            } %}
+                            
+                            {% for patient in patients %}
+                                {% set age = patient.calculate_age() %}
+                                {% if age <= 18 %}
+                                    {% set _ = age_groups.update({'0-18': age_groups['0-18'] + 1}) %}
+                                {% elif age <= 30 %}
+                                    {% set _ = age_groups.update({'19-30': age_groups['19-30'] + 1}) %}
+                                {% elif age <= 45 %}
+                                    {% set _ = age_groups.update({'31-45': age_groups['31-45'] + 1}) %}
+                                {% elif age <= 60 %}
+                                    {% set _ = age_groups.update({'46-60': age_groups['46-60'] + 1}) %}
+                                {% else %}
+                                    {% set _ = age_groups.update({'61+': age_groups['61+'] + 1}) %}
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% for group, count in age_groups.items() %}
+                            <tr>
+                                <td>{{ group }} years</td>
+                                <td>{{ count }}</td>
+                                <td>{{ "%.1f"|format((count / total_patients * 100) if total_patients > 0 else 0) }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Export Data</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary">
+                                <i class="fas fa-download me-2"></i>Export Patients CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-success">
+                                <i class="fas fa-download me-2"></i>Export Appointments CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-info">
+                                <i class="fas fa-download me-2"></i>Export Medical Records CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Gender Distribution Chart
+    const genderCtx = document.getElementById('genderChart').getContext('2d');
+    const genderChart = new Chart(genderCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for gender, count in gender_stats %}'{{ gender }}',{% endfor %}],
+            datasets: [{
+                data: [{% for gender, count in gender_stats %}{{ count }},{% endfor %}],
+                backgroundColor: ['#36a2eb', '#ff6384', '#ffcd56', '#4bc0c0']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Monthly Appointments Chart
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyChart = new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for month, count in monthly_appointments %}'{{ month }}',{% endfor %}],
+            datasets: [{
+                label: 'Appointments',
+                data: [{% for month, count in monthly_appointments %}{{ count }},{% endfor %}],
+                backgroundColor: '#36a2eb'
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+
+<style>
+@media print {
+    .btn, .navbar {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000 !important;
+        break-inside: avoid;
+    }
+}
+
+canvas {
+    max-height: 200px;
+}
+</style>
+{% endblock %}
